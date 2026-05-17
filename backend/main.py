@@ -2,6 +2,7 @@
 import io
 import logging
 import uuid
+from collections import deque
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -25,6 +26,9 @@ from config import (
     MAX_FILE_SIZE_BYTES,
     RATE_LIMIT_REQUESTS,
     RATE_LIMIT_WINDOW_SECONDS,
+    OVERALL_CRITICAL_MIN,
+    OVERALL_HIGH_MIN,
+    OVERALL_MEDIUM_MIN,
 )
 from models.contract import (
     AnalysisResult,
@@ -35,6 +39,8 @@ from models.contract import (
     ScoredClause,
 )
 from utils.document_parser import parse_document
+from utils.firestore_client import store_analysis
+from utils.gcs_client import upload_to_gcs
 from utils.gemini_client import GEMINI_AVAILABLE
 from utils.report_generator import generate_pdf_report
 
@@ -55,8 +61,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-_rate_limit_store: dict = {}
-_analysis_store: dict = {}
+_rate_limit_store: dict[str, deque] = {}
+_analysis_store: dict[str, "AnalysisResult"] = {}
 
 clause_agent = ClauseAgent()
 risk_agent = RiskAgent()
@@ -70,6 +76,16 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["X-XSS-Protection"] = "1; mode=block"
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; "
+            "connect-src 'self' https://*.run.app"
+        )
         return response
 
 
@@ -94,11 +110,10 @@ def check_rate_limit(user_id: str) -> None:
     window_start = now - RATE_LIMIT_WINDOW_SECONDS
 
     if user_id not in _rate_limit_store:
-        _rate_limit_store[user_id] = []
+        _rate_limit_store[user_id] = deque(maxlen=RATE_LIMIT_REQUESTS + 1)
 
-    _rate_limit_store[user_id] = [
-        t for t in _rate_limit_store[user_id] if t > window_start
-    ]
+    while _rate_limit_store[user_id] and _rate_limit_store[user_id][0] <= window_start:
+        _rate_limit_store[user_id].popleft()
 
     if len(_rate_limit_store[user_id]) >= RATE_LIMIT_REQUESTS:
         raise HTTPException(
@@ -110,16 +125,18 @@ def check_rate_limit(user_id: str) -> None:
 
 
 def _get_overall_severity(score: int) -> RiskSeverity:
-    if score >= 70:
+    """Map an overall contract risk score (0–100) to a severity level."""
+    if score >= OVERALL_CRITICAL_MIN:
         return RiskSeverity.CRITICAL
-    if score >= 50:
+    if score >= OVERALL_HIGH_MIN:
         return RiskSeverity.HIGH
-    if score >= 30:
+    if score >= OVERALL_MEDIUM_MIN:
         return RiskSeverity.MEDIUM
     return RiskSeverity.LOW
 
 
 def _build_summary(clauses: list, overall_score: int) -> str:
+    """Build a plain-English summary highlighting the top critical/high clauses."""
     critical = [c for c in clauses if c.severity.value in ("CRITICAL", "HIGH")]
     critical.sort(key=lambda x: x.risk_score, reverse=True)
     top = critical[:3]
@@ -379,6 +396,12 @@ async def analyze_contract(
             detail=f"Invalid file type '{detected_mime}'. Allowed: PDF, DOCX, DOC, PNG, JPG.",
         )
 
+    # Upload to GCS for audit trail and long-term storage
+    safe_filename = (file.filename or "contract").replace("/", "_").replace("..", "")
+    gcs_blob = upload_to_gcs(file_bytes, safe_filename, detected_mime)
+    if gcs_blob:
+        logger.info("Contract uploaded to GCS: %s", gcs_blob)
+
     contract_text = await parse_document(
         file_bytes, detected_mime, file.filename or "contract"
     )
@@ -414,6 +437,9 @@ async def analyze_contract(
     )
 
     _analysis_store[analysis_id] = result
+
+    # Persist to Firestore for durability across restarts
+    store_analysis({**result.model_dump(), "analysis_id": analysis_id})
     logger.info("Analysis complete: id=%s score=%d severity=%s", analysis_id, overall_score, overall_severity.value)
     return result
 

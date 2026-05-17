@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 def _build_pass1_prompt(clause: ExtractedClause) -> str:
+    """Build the Pass 1 prompt for risk scoring and category classification."""
     return f"""You are a contract risk analyst. Analyze this clause and return a JSON object.
 
 Clause Type: {clause.clause_type}
@@ -39,6 +40,7 @@ Return ONLY this exact JSON structure (no markdown, no explanation):
 
 
 def _build_pass2_prompt(clause: ExtractedClause) -> str:
+    """Build the Pass 2 prompt for adversarial worst-case analysis."""
     return f"""You are an adversarial lawyer protecting a client from unfavorable contract terms.
 
 Clause Type: {clause.clause_type}
@@ -68,8 +70,9 @@ Contract (first 3000 chars):
 class RiskAgent:
     """Scores contract clause risk using two-pass adversarial reasoning."""
 
-    def _get_severity(self, score: int) -> RiskSeverity:
-        """Map numeric risk score to severity level."""
+    @staticmethod
+    def _get_severity(score: int) -> RiskSeverity:
+        """Map numeric risk score (1–10) to a RiskSeverity level."""
         if score >= RISK_CRITICAL_MIN:
             return RiskSeverity.CRITICAL
         if score >= RISK_HIGH_MIN:
@@ -126,7 +129,7 @@ class RiskAgent:
             extracted_text=clause.extracted_text,
             confidence=clause.confidence,
             risk_score=risk_score,
-            severity=self._get_severity(risk_score),
+            severity=RiskAgent._get_severity(risk_score),
             risk_category=risk_category,
             explanation=str(pass1.get("explanation", "")),
             negotiation_tip=str(pass1.get("negotiation_tip", "")),

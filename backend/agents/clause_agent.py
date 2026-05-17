@@ -2,7 +2,7 @@
 import json
 import logging
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from models.contract import ExtractedClause
 from utils.gemini_client import call_gemini
@@ -26,6 +26,7 @@ _CUAD_CLAUSES = get_cuad_clauses()
 
 
 def _build_extraction_prompt(contract_text: str, clause_names: List[str]) -> str:
+    """Build the Gemini prompt for CUAD-taxonomy clause extraction."""
     clause_list = "\n".join(f"- {name}" for name in clause_names)
     return f"""You are a senior contract lawyer. Carefully read the contract and extract ALL relevant clauses.
 
@@ -45,7 +46,7 @@ CONTRACT TEXT:
 Return ONLY a valid JSON array. No markdown, no explanations, just the array."""
 
 
-def _parse_clause_item(item: dict) -> ExtractedClause | None:
+def _parse_clause_item(item: dict) -> Optional[ExtractedClause]:
     if not isinstance(item, dict):
         return None
     if "clause_type" not in item or "extracted_text" not in item:

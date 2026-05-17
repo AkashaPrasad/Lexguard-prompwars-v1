@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { Download, RefreshCw, FileText, Scale, Calendar, MapPin, Clock } from 'lucide-react'
 import { RiskMeter } from './RiskMeter'
 import { ClauseCard } from './ClauseCard'
@@ -48,7 +48,10 @@ export function AnalysisDashboard({ result, onReset }: AnalysisDashboardProps): 
     headingRef.current?.focus()
   }, [])
 
-  const sortedClauses = [...result.clauses].sort((a, b) => b.risk_score - a.risk_score)
+  const sortedClauses = useMemo(
+    () => [...result.clauses].sort((a, b) => b.risk_score - a.risk_score),
+    [result.clauses]
+  )
 
   return (
     <div className="space-y-6">

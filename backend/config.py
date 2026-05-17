@@ -40,8 +40,13 @@ CORS_ORIGINS: List[str] = os.getenv(
     "http://localhost:5173,http://localhost:3000"
 ).split(",")
 
-# Risk Severity Thresholds
+# Per-clause risk score thresholds (1–10 scale)
 RISK_CRITICAL_MIN: int = 8
 RISK_HIGH_MIN: int = 6
 RISK_MEDIUM_MIN: int = 4
 RISK_LOW_MIN: int = 1
+
+# Overall contract risk score thresholds (0–100 scale)
+OVERALL_CRITICAL_MIN: int = 70
+OVERALL_HIGH_MIN: int = 50
+OVERALL_MEDIUM_MIN: int = 30

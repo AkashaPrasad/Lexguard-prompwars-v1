@@ -43,14 +43,20 @@ function App(): React.ReactElement {
 
   return (
     <div className="min-h-screen bg-slate-50 font-inter">
-      <header className="bg-white border-b border-slate-200 px-6 py-4">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-blue-600 focus:text-white focus:rounded focus:outline-none"
+      >
+        Skip to main content
+      </a>
+      <header className="bg-white border-b border-slate-200 px-6 py-4" role="banner">
         <div className="max-w-5xl mx-auto flex items-center gap-3">
-          <div className="text-2xl font-bold text-slate-800">LexGuard</div>
+          <h1 className="text-2xl font-bold text-slate-800">LexGuard</h1>
           <span className="text-sm text-slate-500">Contract Risk Analyzer</span>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-8">
+      <main id="main-content" className="max-w-5xl mx-auto px-6 py-8" role="main">
         <ErrorBoundary>
           {!result && (
             <>
