@@ -101,7 +101,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onUpload, isLoading, err
             <p className="text-lg font-semibold text-slate-800">Analyzing your contract...</p>
             <p className="text-sm text-slate-400 mt-1.5">Running AI pipeline · This may take up to 60 seconds</p>
             <div className="mt-4 flex justify-center gap-1.5">
-              {['Extracting clauses', 'Scoring risks', 'Adversarial review'].map((step, i) => (
+              {['Extracting clauses', 'Scoring risks', 'Adversarial review'].map((step) => (
                 <span key={step} className="text-xs bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-full px-2.5 py-1">
                   {step}
                 </span>
