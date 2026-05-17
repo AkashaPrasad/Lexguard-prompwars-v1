@@ -67,14 +67,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onUpload, isLoading, err
   const displayError = localError || error
 
   return (
-    <div className="max-w-2xl mx-auto mt-12">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-slate-800 mb-2">Contract Risk Analyzer</h1>
-        <p className="text-slate-600">
-          Upload a contract to get an instant AI-powered risk assessment
-        </p>
-      </div>
-
+    <div className="w-full">
       <div
         role="region"
         aria-label="File upload area"
@@ -83,9 +76,10 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onUpload, isLoading, err
         onDragLeave={handleDragLeave}
         onClick={() => !isLoading && fileInputRef.current?.click()}
         className={`
-          border-2 border-dashed rounded-xl p-12 text-center cursor-pointer transition-all duration-200
-          ${isDragOver ? 'border-blue-400 bg-blue-50' : 'border-slate-300 bg-white hover:border-blue-300 hover:bg-slate-50'}
+          relative border-2 border-dashed rounded-2xl p-14 text-center cursor-pointer transition-all duration-200 shadow-sm
+          ${isDragOver ? 'border-indigo-400 bg-indigo-50 shadow-indigo-100 shadow-lg' : 'border-slate-200 bg-white hover:border-indigo-300 hover:shadow-md hover:shadow-indigo-50'}
           ${isLoading ? 'cursor-not-allowed opacity-75' : ''}
+          focus-within:outline-none focus-within:ring-2 focus-within:ring-indigo-400 focus-within:ring-offset-2
         `}
         aria-describedby={displayError ? errorId : undefined}
       >
@@ -96,32 +90,42 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onUpload, isLoading, err
           onChange={handleInputChange}
           className="hidden"
           disabled={isLoading}
-          aria-label="Choose a contract file to upload"
+          aria-label="Choose a contract file to upload (PDF, DOCX, or image)"
         />
 
         {isLoading ? (
           <div aria-live="polite" aria-label="Analyzing contract...">
-            <Loader2
-              className="mx-auto mb-4 text-blue-500 animate-spin"
-              size={48}
-              aria-hidden="true"
-            />
-            <p className="text-lg font-medium text-slate-700">Analyzing your contract...</p>
-            <p className="text-sm text-slate-500 mt-1">This may take up to 60 seconds</p>
+            <div className="w-16 h-16 bg-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <Loader2 className="text-indigo-600 animate-spin" size={28} aria-hidden="true" />
+            </div>
+            <p className="text-lg font-semibold text-slate-800">Analyzing your contract...</p>
+            <p className="text-sm text-slate-400 mt-1.5">Running AI pipeline · This may take up to 60 seconds</p>
+            <div className="mt-4 flex justify-center gap-1.5">
+              {['Extracting clauses', 'Scoring risks', 'Adversarial review'].map((step, i) => (
+                <span key={step} className="text-xs bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-full px-2.5 py-1">
+                  {step}
+                </span>
+              ))}
+            </div>
           </div>
         ) : (
           <>
-            {isDragOver ? (
-              <FileText className="mx-auto mb-4 text-blue-500" size={48} aria-hidden="true" />
-            ) : (
-              <Upload className="mx-auto mb-4 text-slate-400" size={48} aria-hidden="true" />
-            )}
-            <p className="text-lg font-medium text-slate-700 mb-1">
-              {isDragOver ? 'Drop your contract here' : 'Drag & drop your contract'}
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-colors ${isDragOver ? 'bg-indigo-100' : 'bg-slate-100'}`}>
+              {isDragOver
+                ? <FileText className="text-indigo-600" size={28} aria-hidden="true" />
+                : <Upload className="text-slate-400" size={28} aria-hidden="true" />
+              }
+            </div>
+            <p className="text-lg font-semibold text-slate-800 mb-1">
+              {isDragOver ? 'Drop to analyze' : 'Drop your contract here'}
             </p>
-            <p className="text-sm text-slate-500 mb-4">or click to browse files</p>
-            <p className="text-xs text-slate-400">
-              Supported: PDF, DOCX, DOC, PNG, JPG &bull; Max {MAX_FILE_SIZE_MB}MB
+            <p className="text-sm text-slate-400 mb-5">or click to browse your files</p>
+            <div className="inline-flex items-center gap-1.5 bg-indigo-600 text-white text-sm font-medium px-5 py-2.5 rounded-xl hover:bg-indigo-700 transition-colors">
+              <Upload size={14} aria-hidden="true" />
+              Choose File
+            </div>
+            <p className="text-xs text-slate-300 mt-4">
+              PDF · DOCX · DOC · PNG · JPG &nbsp;·&nbsp; Max {MAX_FILE_SIZE_MB}MB
             </p>
           </>
         )}
@@ -132,9 +136,9 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onUpload, isLoading, err
           id={errorId}
           role="alert"
           aria-live="assertive"
-          className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3"
+          className="mt-4 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3"
         >
-          <AlertCircle className="text-red-500 shrink-0 mt-0.5" size={18} aria-hidden="true" />
+          <AlertCircle className="text-red-500 shrink-0 mt-0.5" size={17} aria-hidden="true" />
           <p className="text-sm text-red-700">{displayError}</p>
         </div>
       )}
